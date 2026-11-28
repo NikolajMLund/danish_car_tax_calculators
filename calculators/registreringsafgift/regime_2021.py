@@ -49,6 +49,7 @@ TO_VERIFY = [
 
 
 import math
+from decimal import Decimal, ROUND_HALF_UP
 
 import numpy as np
 
@@ -64,10 +65,11 @@ satser_ureguleret = {
         (float("inf"), 1.50),   # 150 % derover 
     ],
 
+    # Trinbredder som i § 4, stk. 2 (ikke kumulerede grænser): de første 125 g, de næste 35 g, resten.
     'co2satser': [
-        (125.0, 213.5),         # af de første 125.0 g betales 213.5 kr. pr gr. co2/km.
-        (160.0, 427.0),         # dernæst ....
-        (float('inf'), 812.0),    # og slutteligt ...
+        (125.0, 213.5),         # af de første 125 g betales 213,5 kr. pr. g CO2/km.
+        (35.0, 427.0),          # af de næste 35 g ...
+        (float('inf'), 812.0),  # og af resten ...
     ],
 
     "basisfradrag": 18_500, 
@@ -162,11 +164,15 @@ for year in range(2027, 2051):
 #  0,011 i hvert af årene 2026-2035,
 # Fra og med 2036 anvendes de samme grænseværdier som for 2035. 
 # afrundes til nærmeste hele gram.
+# Grænseværdierne "angivet i stk. 2" er trinbredderne 125 g og 35 g; de reguleres og afrundes
+# hver for sig (160 g er kun summen i 2021). Fx 2023: 117 + 33 = 150 g, ikke round(160 x 0,934) = 149.
+# Decimal, så halve gram (fx 125 x 0,868 = 108,5 i 2025) rundes op og ikke ned pga. float-fejl.
 
-def _co2_reguleringstal(year: int) -> float:
+def _co2_reguleringstal(year: int) -> Decimal:
+    # Decimal er added her for at fohindre float-fejl...
     if year <= 2021:
-        return 1.0
-    return 1.0 - 0.033*min(year - 2021, 4) - 0.011 * max(min(year, 2035) - 2025, 0)
+        return Decimal("1")
+    return (Decimal("1") - Decimal("0.033") * min(year - 2021, 4) - Decimal("0.011") * max(min(year, 2035) - 2025, 0))
 
 
 TRAIT_DEFAULTS = {
@@ -176,7 +182,8 @@ TRAIT_DEFAULTS = {
 def reguler_satser(year, psl20_year) -> dict: 
     """Regulerer basissatser fra 'satser_ureguleret', basisfradrag og co2-satser til det givne år."""
     co2_reg = _co2_reguleringstal(year)
-    afrund_gram = lambda g: g if math.isinf(g) else math.floor(g * co2_reg + 0.5)
+    afrund_gram = lambda g: g if math.isinf(g) else int(
+        (Decimal(str(g)) * co2_reg).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
     # Skalaknæk reguleres efter §20; procentsatserne er faste.
     basissatser = [
@@ -184,11 +191,13 @@ def reguler_satser(year, psl20_year) -> dict:
         for knaek, sats in satser_ureguleret['basissatser']
     ]
 
-    # CO2-grænsen (g/km) reguleres efter § 4, stk. 4; kr/g-beløbet efter §20 (hele kr).
-    co2satser = [
-        (afrund_gram(graense), psl20.regulated(belob, psl20_year, round_to=1))
-        for graense, belob in satser_ureguleret['co2satser']
-    ]
+    # CO2-trinbredderne reguleres og afrundes hver for sig efter § 4, stk. 4 og summeres til
+    # kumulerede grænser (g/km); kr/g-beløbet reguleres efter §20 (hele kr).
+    co2satser = []
+    graense = 0
+    for bredde, belob in satser_ureguleret['co2satser']:
+        graense = bredde if math.isinf(bredde) else graense + afrund_gram(bredde)
+        co2satser.append((graense, psl20.regulated(belob, psl20_year, round_to=1)))
 
     basisfradrag = psl20.regulated(satser_ureguleret['basisfradrag'], psl20_year)
 

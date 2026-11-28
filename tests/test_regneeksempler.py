@@ -97,10 +97,6 @@ def test_mst_2021_nulemission_el_500000_45kwh():
 
 # --- Den juridiske vejledning I.A.1.4.2, eksempel med 2023-satser ------------
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Kendt fejl i regime_2021: CO2-grænsen for 2023 beregnes til 149 g (160 x 0,934 = 149,44), "
-    "men Den juridiske vejledning anvender 117-150 g. 1 g for meget i 990 kr-trinnet giver +469 kr. "
-    "Tilsvarende er 2024-grænsen 145 g i JV mod 144 g i modellen."))
 def test_jv_2023_benzin_289752_180g():
     """Den juridiske vejledning I.A.1.4.2, "Brugte personbiler og motorcykler", kolonnen "Bil som ny".
 
@@ -226,22 +222,17 @@ def test_bilpakken_2018_diesel_199001_23kml():
 # =============================================================================
 # regime_2007_2017 (1. januar 2010 - 2. oktober 2017)
 # =============================================================================
-# Kendte fejl i regime_2007_2017 (bekræftet af alle tre kilder nedenfor og af
-# "Bilpakken"-tabellen, https://info.skat.dk/data.aspx?oid=2254014):
-#   - Selealarmfradrag er 200 kr pr. stk. (maks. 3) før 3/10 2017; modellen bruger 1.000 kr.
-#   - NCAP-fradraget er 2.000 kr i den afgiftspligtige VÆRDI før 3/10 2017; modellen
-#     trækker det fra i afgiften og hæver det til 8.000 kr fra 2016.
-FEJL_2007_2017 = (
-    "Kendt fejl i regime_2007_2017: selealarmfradrag 1.000 kr (skal være 200 kr pr. stk.) og "
-    "NCAP-fradrag trukket fra i afgiften med 8.000 kr fra 2016 (skal være 2.000 kr i den "
-    "afgiftspligtige værdi frem til 3/10 2017).")
+# Regneeksemplet i L 69 2015-16 har en additionsfejl: de offentliggjorte totaler (linje 15 og 18)
+# er 200 kr højere end summen af eksemplets egne linjer (182.754 - 16.000 - 600 = 166.154, ikke
+# 166.354; 86.940 + 79.845 - 16.000 - 600 = 150.185, ikke 150.385). Modellen rammer linjesummerne
+# præcist, så de to tests sammenligner med de offentliggjorte totaler med 200 kr tolerance.
+TOL_L69_REGNEFEJL = 200.0
 
 
-@pytest.mark.xfail(strict=True, reason=FEJL_2007_2017)
 def test_l1_2015_16_benzin_150000_20kml_180pct():
-    """Lovforslag L 1 2015-16 (nedsættelse af højeste sats), bemærkningernes eksempel, "Værdiafgift v. 180 pct.".
+    """Lovforslag L 69 2015-16 (nedsættelse af højeste sats), bemærkningernes eksempel, "Værdiafgift v. 180 pct.".
 
-    Kilde: https://www.retsinformation.dk/api/pdf/175474
+    Kilde: https://www.ft.dk/RIpdf/samling/20151/lovforslag/L69/20151_L69_som_fremsat.pdf
     Benzin, pris inkl. moms 150.000 kr, 20 km/l, skalaknæk 82.800 kr (2016-niveau, derfor
     psl20_year=2016), reg. før 20/11 2015 for at ramme 180 pct. Modellen har intet
     radiofradrag, så de 600 kr er trukket fra prisen.
@@ -251,34 +242,32 @@ def test_l1_2015_16_benzin_150000_20kml_180pct():
       180 % af 82.800-136.030             95.814  -> 182.754
       Energieffektivitet -4.000 x (20-16) -16.000
       Selealarmer (3 stk.)                  -600
-      Samlet registreringsafgift         166.354 kr
+      Samlet registreringsafgift         166.354 kr  (linjesum 166.154, se TOL_L69_REGNEFEJL)
     """
     beregnet = regime_2007_2017.beregn_afgift(
         pretax_price=150_000 - 600, reg_date=datetime.date(2015, 11, 1), psl20_year=2016,
         fuel_type="benzin", kml=20, airbags=6, abs_brakes=True, esp=True,
         ncap_5_stars=True, selealarmer=3)
-    _tjek(beregnet, 166_354)
+    _tjek(beregnet, 166_354, tol=TOL_L69_REGNEFEJL)
 
 
-@pytest.mark.xfail(strict=True, reason=FEJL_2007_2017)
 def test_l1_2015_16_benzin_150000_20kml_150pct():
-    """Lovforslag L 1 2015-16, samme bil som ovenfor, "Værdiafgift v. 150 pct.".
+    """Lovforslag L 69 2015-16, samme bil som ovenfor, "Værdiafgift v. 150 pct.".
 
-    Kilde: https://www.retsinformation.dk/api/pdf/175474
+    Kilde: https://www.ft.dk/RIpdf/samling/20151/lovforslag/L69/20151_L69_som_fremsat.pdf
       105 % af 82.800                     86.940
       150 % af 82.800-136.030             79.845
       Energieffektivitet                 -16.000
       Selealarmer (3 stk.)                  -600
-      Samlet registreringsafgift         150.385 kr
+      Samlet registreringsafgift         150.385 kr  (linjesum 150.185, se TOL_L69_REGNEFEJL)
     """
     beregnet = regime_2007_2017.beregn_afgift(
         pretax_price=150_000 - 600, reg_date=datetime.date(2016, 6, 1),
         fuel_type="benzin", kml=20, airbags=6, abs_brakes=True, esp=True,
         ncap_5_stars=True, selealarmer=3)
-    _tjek(beregnet, 150_385)
+    _tjek(beregnet, 150_385, tol=TOL_L69_REGNEFEJL)
 
 
-@pytest.mark.xfail(strict=True, reason=FEJL_2007_2017)
 def test_jv_2017_2_benzin_146398_18kml():
     """Den juridiske vejledning 2017-2, E.A.8.1.4.2, eksempel "Brugte personbiler", kolonnen for ny bil.
 

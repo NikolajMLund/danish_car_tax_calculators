@@ -5,13 +5,13 @@ da §20-grundbeløbene er i 2010-niveau og modellen ikke dækker ældre årgange
 
 Beregning:
   1) Afgiftspligtig værdi = pris inkl. moms minus værdifradrag for sikkerhedsudstyr
-     (airbags 3-6, ABS, ESP) og minus batterifradrag (el, fra 2017).
+     (airbags 3-6, ABS, ESP, 5 stjerner i Euro NCAP) og minus batterifradrag (el, fra 2017).
   2) Værdiafgift: 105 % op til skalaknækket (§20-reguleret), 180 % derover.
      - Topsatsen nedsat til 150 % ved finanslovsaftalen for 2016.
      - Skalaknækket forhøjet (grundbeløb 79.000 -> 99.600 kr) ved finanslovsaftalen for 2017.
   3) Fradrag/tillæg i afgiften for brændstoføkonomi: 4.000 kr pr. km/l over
      16 km/l (benzin) / 18 km/l (diesel); tillæg 1.000 kr pr. km/l under grænsen.
-  4) Fradrag i afgiften for 5 stjerner i Euro NCAP og selealarmer (1.000 kr, maks. 3).
+  4) Fradrag i afgiften for selealarmer (200 kr, maks. 3).
   5) El: afgiftsfritaget t.o.m. 2015; fra 2016 indfasning på 20 % af beregnet afgift
      minus bundfradrag 10.000 kr; fra 2017 desuden batterifradrag 1.700 kr/kWh (maks. 45 kWh).
   6) PHEV: konventionel afgiftsberigtigelse i hele perioden (med blended km/l).
@@ -19,10 +19,15 @@ Beregning:
 Kilder:
   - skm.dk: Beløbsgrænser efter PSL § 20 (skalaknæk 79.000 kr i 2010-2014, 81.700 kr
     i 2015, 82.800 kr i 2016, 84.600 kr primo 2017; nyt grundbeløb 99.600 kr -> 106.600 kr i 2017).
-  - Lov nr. 1892 af 29/12 2015 (FL16: 180 -> 150 pct.) og lov nr. 1554 af 13/12 2016
-    (FL17: forhøjet skalaknæk) - virkningsdatoer skal verificeres, se TO_VERIFY.
+  - Lov nr. 1892 af 29/12 2015 (FL16: 180 -> 150 pct.), § 2, stk. 2: virkning fra 20/11 2015.
+  - Lov nr. 40 af 11/1 2017 (FL17, L 93 2016-17: forhøjet skalaknæk), § 2, stk. 2: virkning fra 22/11 2016.
   - Lov nr. 1889 af 29/12 2015 (indfasning af el-biler fra 2016) og lov nr. 687 af
     8/6 2017 (fastholdt 20 pct., batterifradrag).
+  - Registreringsafgiftsloven § 3, stk. 2 (LBK nr. 1112 af 21/9 2010; LBK nr. 1062 af 7/9 2017):
+    200 kr pr. selealarm, maks. 3.
+  - Registreringsafgiftsloven § 8, stk. 7 (LBK nr. 29 af 10/1 2014; LBK nr. 1062 af 7/9 2017):
+    NCAP-fradrag 2.000 kr i den afgiftspligtige værdi. Uændret af alle ændringslove 2014-2017;
+    forhøjet til 8.000 kr ved lov nr. 1195 af 15/11 2017 § 1, nr. 38, med virkning fra 3/10 2017.
 """
 from datetime import date
 
@@ -34,10 +39,9 @@ PERIODE = ("2010-01-01", "2017-10-02")
 SKALAKNAEK_GRUND_FOER_FL17 = 79_000   # 105 % op til knækket, 180/150 % derover
 SKALAKNAEK_GRUND_EFTER_FL17 = 99_600  # forhøjet ved FL17 (106.600 kr i 2017)
 
-# Virkningsdatoer for ændringer inden for regimet (se TO_VERIFY):
+# Virkningsdatoer for ændringer inden for regimet (se Kilder):
 TOPSATS_150_FRA = date(2015, 11, 20)   # FL16: 180 -> 150 pct.
-KNAEK_FORHOEJET_FRA = date(2016, 11, 15)  # FL17: grundbeløb 79.000 -> 99.600 kr
-NCAP_8000_FRA = date(2016, 1, 1)       # NCAP-fradrag forhøjet 2.000 -> 8.000 kr (FL16)
+KNAEK_FORHOEJET_FRA = date(2016, 11, 22)  # FL17: grundbeløb 79.000 -> 99.600 kr
 
 # --- Faste nominelle beløb (ikke §20-regulerede) ------------------------------
 # Fradrag/tillæg i afgiften for brændstoføkonomi (km/l, NEDC)
@@ -46,9 +50,7 @@ KML_FRADRAG_PR_KML = 4_000  # kr pr. km/l over grænsen
 KML_TILLAEG_PR_KML = 1_000  # kr pr. km/l under grænsen
 
 # Fradrag i afgiften for sikkerhedsudstyr
-NCAP5_FRADRAG_FOER = 2_000   # kr, t.o.m. 2015
-NCAP5_FRADRAG_EFTER = 8_000  # kr, fra 2016 (FL16)
-SELEALARM_FRADRAG = 1_000    # kr pr. stk., maks. 3
+SELEALARM_FRADRAG = 200    # kr pr. stk., maks. 3
 SELEALARM_MAKS = 3
 
 # Fradrag i den afgiftspligtige værdi for sikkerhedsudstyr (fast nominelt)
@@ -56,6 +58,7 @@ AIRBAG_FRADRAG = 1_280       # kr pr. airbag ud over de to første, maks. airbag
 AIRBAG_MAKS_ANTAL = 6
 ABS_FRADRAG = 3_750          # kr
 ESP_FRADRAG = 2_500          # kr
+NCAP5_FRADRAG = 2_000        # kr, 5 stjerner i Euro NCAP (8.000 kr fra 3/10 2017, se regime_2017_2020)
 
 # El-biler: fritaget t.o.m. 2015; derefter indfasning (politisk fastholdt på 20 pct.)
 EL = {
@@ -76,14 +79,8 @@ TRAIT_DEFAULTS = {
 }
 
 TO_VERIFY = [
-    ("regime_2007_2017", "Virkningsdato for topsats 180 -> 150 pct. (her antaget 20/11 2015, FL16-aftaledagen)",
-     "Lov nr. 1892 af 29/12 2015, ikrafttrædelsesbestemmelsen"),
-    ("regime_2007_2017", "Virkningsdato for forhøjet skalaknæk 79.000 -> 99.600 kr grundbeløb (her antaget 15/11 2016)",
-     "Lov nr. 1554 af 13/12 2016, ikrafttrædelsesbestemmelsen"),
     ("regime_2007_2017", "Km/l-grænser 16/18 km/l og fradrag 4.000 / tillæg 1.000 kr i hele perioden",
      "Den juridiske vejledning E.A.8.1.4 (historiske udgaver); registreringsafgiftslovens § 4, stk. 2-3 (historisk)"),
-    ("regime_2007_2017", "NCAP-fradrag 2.000 kr (t.o.m. 2015) / 8.000 kr (fra 2016) og virkningsdato",
-     "FL16-aftalen; E.A.8.1.4"),
     ("regime_2007_2017", "Værdifradrag for sikkerhedsudstyr (airbag 1.280 kr [3.-6.], ABS 3.750 kr, ESP 2.500 kr)",
      "E.A.8.1.4, historiske udgaver (gjaldt biler med færre airbags/ældre udstyr; tjek evt. radiofradragets afskaffelse)"),
     ("regime_2007_2017", "El-bilers fritagelse t.o.m. 31/12 2015 og indfasning 20 pct. + 10.000 kr fra 2016",
@@ -101,23 +98,24 @@ def params(year: int, reg_date) -> dict:
     return {
         "skalaknaek": psl20.regulated(knaek_grund, year),
         "rates": (1.05, 1.80 if reg_date < TOPSATS_150_FRA else 1.50),
-        "ncap5_fradrag": NCAP5_FRADRAG_FOER if reg_date < NCAP_8000_FRA else NCAP5_FRADRAG_EFTER,
         "el": EL.get(year),  # None = afgiftsfritaget (t.o.m. 2015)
     }
 
 
-def _vaerdifradrag(airbags, abs_brakes, esp) -> float:
+def _vaerdifradrag(airbags, abs_brakes, esp, ncap_5_stars) -> float:
     """Fradrag i den afgiftspligtige værdi for sikkerhedsudstyr."""
     fradrag = AIRBAG_FRADRAG * max(0, min(airbags, AIRBAG_MAKS_ANTAL) - 2)
     if abs_brakes:
         fradrag += ABS_FRADRAG
     if esp:
         fradrag += ESP_FRADRAG
+    if ncap_5_stars:
+        fradrag += NCAP5_FRADRAG
     return fradrag
 
 
 def _afgift_konventionel(taxable: float, p: dict, fuel_for_kml: str, kml: float,
-                         ncap_5_stars: bool, selealarmer: int) -> float:
+                         selealarmer: int) -> float:
     """Fuld afgift før evt. el-indfasning."""
     lav, hoej = p["rates"]
     knaek = p["skalaknaek"]
@@ -131,8 +129,6 @@ def _afgift_konventionel(taxable: float, p: dict, fuel_for_kml: str, kml: float,
     else:
         tax += KML_TILLAEG_PR_KML * (graense - kml)
 
-    if ncap_5_stars:
-        tax -= p["ncap5_fradrag"]
     tax -= SELEALARM_FRADRAG * min(selealarmer, SELEALARM_MAKS)
 
     return max(0.0, tax)
@@ -179,7 +175,7 @@ def beregn_afgift(
     ncap_5_stars = TRAIT_DEFAULTS["ncap_5_stars"] if ncap_5_stars is None else ncap_5_stars
     selealarmer = TRAIT_DEFAULTS["selealarmer"] if selealarmer is None else selealarmer
 
-    taxable = max(0.0, pretax_price - _vaerdifradrag(airbags, abs_brakes, esp))
+    taxable = max(0.0, pretax_price - _vaerdifradrag(airbags, abs_brakes, esp, ncap_5_stars))
 
     if fuel_type == "el":
         el = p["el"]
@@ -189,8 +185,8 @@ def beregn_afgift(
             taxable = max(0.0, taxable - el["batterifradrag_kr_pr_kwh"] * min(battery_kwh, BATTERIFRADRAG_MAKS_KWH))
         if kml is None:
             kml = TRAIT_DEFAULTS["kml_el"]
-        afgift = _afgift_konventionel(taxable, p, "benzin", kml, ncap_5_stars, selealarmer)
+        afgift = _afgift_konventionel(taxable, p, "benzin", kml, selealarmer)
         return max(0.0, afgift * el["factor"] - el["bundfradrag"])
 
     fuel_for_kml = "benzin" if fuel_type == "phev" else fuel_type
-    return _afgift_konventionel(taxable, p, fuel_for_kml, kml, ncap_5_stars, selealarmer)
+    return _afgift_konventionel(taxable, p, fuel_for_kml, kml, selealarmer)
