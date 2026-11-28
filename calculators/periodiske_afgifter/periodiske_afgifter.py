@@ -49,7 +49,7 @@ def udregn_periodisk_afgift(fuel_type, registration_date, t, f,
     co2:               WLTP CO2-udslip i g/km. Kræves for biler registreret
                        2021-07-01 eller senere.
     koretoj:           'person' (default) eller 'vare'. Bruges kun af
-                       efter-kohorten; de øvrige regimer skelner ikke.
+                       kmprliter_efter-kohorten; de øvrige regimer skelner ikke.
     per_year:          1 = halvårlig afgift (default), 2 = årlig afgift.
 
     Returnerer samlet afgift i kr.

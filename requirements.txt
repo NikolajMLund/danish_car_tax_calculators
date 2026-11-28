@@ -1,0 +1,8 @@
+name: danish-car-tax
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy>=1.24
+  - plotly>=5.0
+  - pytest>=7.0
