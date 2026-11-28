@@ -18,7 +18,10 @@ Kilder: se de enkelte regime-filer. Valider beregningerne med
 validate_registreringsafgift.py, som også printer en tjekliste over antagelser
 (TO_VERIFY) til manuel kontrol.
 """
+import math
 from datetime import date
+
+import numpy as np
 
 from . import regime_2007_2017, regime_2017_2020, regime_2021
 
@@ -94,6 +97,89 @@ def udregn_registreringsafgift(
     return regime.beregn_afgift(
         pretax_price, reg, fuel_type, psl20_year=psl20_year, co2=co2, kml=kml, **traits
     )
+
+
+_FUEL_TYPES = ("benzin", "diesel", "el", "phev")
+_BOOL_TRAITS = ("abs_brakes", "esp", "ncap_5_stars")
+
+
+def paakraevede_input(registration_date: str, fuel_type: str) -> tuple:
+    """De input, regimet faktisk bruger for en bil med den givne registreringsdato
+    og det givne drivmiddel. Det er præcis disse, udregn_registreringsafgift_strict kræver."""
+    regime = _regime(date.fromisoformat(registration_date))
+    fuel_type = fuel_type.lower()
+    if fuel_type not in _FUEL_TYPES:
+        raise ValueError(f"Ukendt fuel_type '{fuel_type}'. Brug en af {_FUEL_TYPES}.")
+
+    if regime is regime_2021:
+        krav = ["co2"]
+    elif regime is regime_2017_2020:
+        # abs_brakes/esp gav ikke længere fradrag efter 3/10 2017.
+        krav = ["kml", "airbags", "ncap_5_stars", "selealarmer"]
+    else:
+        krav = ["kml", "airbags", "abs_brakes", "esp", "ncap_5_stars", "selealarmer"]
+
+    # PHEV afgiftsberigtiges konventionelt i 2007-2017-regimet (intet batterifradrag).
+    if fuel_type == "el" or (fuel_type == "phev" and regime is not regime_2007_2017):
+        krav.append("battery_kwh")
+    return tuple(krav)
+
+
+def _valider_input(navn, value):
+    if value is None:
+        raise ValueError(f"'{navn}' skal angives (ingen TRAIT_DEFAULTS i strict-beregningen).")
+    if navn in _BOOL_TRAITS:
+        if not isinstance(value, (bool, np.bool_)):
+            raise TypeError(f"'{navn}' skal være bool, fik {value!r} ({type(value).__name__}).")
+        return
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.number)):
+        raise TypeError(f"'{navn}' skal være et tal, fik {value!r} ({type(value).__name__}).")
+    if not math.isfinite(value):
+        raise ValueError(f"'{navn}' skal være et endeligt tal, fik {value!r}.")
+    if value < 0:
+        raise ValueError(f"'{navn}' kan ikke være negativ, fik {value!r}.")
+
+
+def udregn_registreringsafgift_strict(
+    pretax_price: float,
+    registration_date: str,
+    fuel_type: str,
+    psl20_year: int = None,
+    **inputs,
+) -> float:
+    """
+    Som udregn_registreringsafgift, men uden TRAIT_DEFAULTS og med validering.
+
+    Alle input, regimet bruger (se paakraevede_input), skal angives eksplicit som
+    endelige, ikke-negative tal (bool for abs_brakes, esp, ncap_5_stars). Input,
+    som regimet ikke bruger, ignoreres, så en bil kan beskrives med både kml og co2
+    på tværs af regimer. Ukendte navne (fx stavefejl) giver TypeError, og et
+    resultat, der ikke er et endeligt, ikke-negativt tal, giver ArithmeticError.
+    """
+    tilladte = {"co2", "kml", "battery_kwh", "airbags", "selealarmer", *_BOOL_TRAITS}
+    ukendte = set(inputs) - tilladte
+    if ukendte:
+        raise TypeError(f"Ukendte input: {sorted(ukendte)}. Tilladte: {sorted(tilladte)}.")
+
+    reg = date.fromisoformat(registration_date)
+    regime = _regime(reg)
+    fuel_type = fuel_type.lower()
+    krav = paakraevede_input(registration_date, fuel_type)
+
+    _valider_input("pretax_price", pretax_price)
+    for navn in krav:
+        _valider_input(navn, inputs.get(navn))
+
+    if regime is regime_2021 and fuel_type == "el" and inputs["co2"] != 0:
+        raise ValueError(f"En elbil skal have co2 = 0 g/km, fik {inputs['co2']!r}.")
+
+    afgift = regime.beregn_afgift(
+        pretax_price, reg, fuel_type, psl20_year=psl20_year,
+        **{navn: inputs[navn] for navn in krav},
+    )
+    if not (math.isfinite(afgift) and afgift >= 0):
+        raise ArithmeticError(f"Ugyldig registreringsafgift {afgift!r} for {fuel_type}, reg. {registration_date}.")
+    return float(afgift)
 
 
 def nypris(
