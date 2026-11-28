@@ -16,7 +16,7 @@ from datetime import date
 
 from .tools import (afrund10, active, lookup_row, regulering, table_starts,
                    table_years, max_reguleringsaar, break_dates,
-                   plot_udvikling, plot_over_tid)
+                   plot_udvikling, plot_over_tid, valider_fuel_type, valider_maal)
 
 # initializing objects 
 C = []
@@ -210,13 +210,15 @@ def co2_periodisk_afgift(fuel_type, co2, t, f, round_fn=afrund10, per_year=1):
     """
     t_date = date.fromisoformat(t)
     year = date.fromisoformat(f).year
+    fuel = valider_fuel_type(fuel_type)
+    valider_maal("co2", co2)
 
     rows = active(C, t_date)
     _, co2_sats, udligning_sats = lookup_row(rows, co2)
 
     co2_afgift = round_fn(co2_sats * regulering(reguleringstabel_co2afgift, t_date, year))
 
-    if fuel_type.lower() == "diesel":
+    if fuel == "diesel":
         udligning = round_fn(udligning_sats * regulering(reguleringstabel_dieseludligning, t_date, year))
     else:
         udligning = 0

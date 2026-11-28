@@ -17,7 +17,7 @@ from datetime import date
 
 from .tools import (afrund10, near10, active, lookup_row, regulering, table_starts,
                    table_years, max_reguleringsaar, break_dates,
-                   plot_udvikling, plot_over_tid)
+                   plot_udvikling, plot_over_tid, valider_fuel_type, valider_maal)
 
 # initializing objects 
 A = []
@@ -610,7 +610,8 @@ def kml_periodisk_afgift(fuel_type, kml, t, f, per_year=1):
     """
     t_date = date.fromisoformat(t)
     year = date.fromisoformat(f).year
-    fuel = fuel_type.lower()
+    fuel = valider_fuel_type(fuel_type)
+    valider_maal("kml", kml)
 
     if fuel == "el" and _fritaget(elbil_afgiftsfritagelse, t_date, year):
         return 0

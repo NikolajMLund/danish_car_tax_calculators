@@ -39,7 +39,8 @@ def udregn_periodisk_afgift(fuel_type, registration_date, t, f,
                            kml=None, co2=None, koretoj="person", per_year=1):
     """Halvårlig brændstofforbrugsafgift for et køretøj, uanset regime.
 
-    fuel_type:         'benzin', 'diesel', 'el', 'phev' eller 'brint'.
+    fuel_type:         'benzin', 'diesel', 'el', 'phev' eller 'brint'. Andre
+                       værdier, også med mellemrum, giver ValueError.
     registration_date: bilens registreringsdato — afgør hvilket regime der gælder.
     t:                 datostreng — hvilken lovgivning der var gældende.
     f:                 datostreng — hvilket kalenderår afgiften beregnes for,

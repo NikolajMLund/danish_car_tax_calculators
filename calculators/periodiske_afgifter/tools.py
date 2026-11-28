@@ -26,6 +26,7 @@ Satstabellerne er sorteret faldende efter nedre grænse, og opslaget er altid
 """
 
 import math
+import numbers
 from datetime import date
 
 # --- Fejlhåndtering -----------------------------------------------------
@@ -37,6 +38,31 @@ class NaNInAfgiftError(ValueError):
 class IngenSatsFundetError(ValueError):
     """Fejlkode for at ingen sats fundet for en given værdi."""
     pass
+
+
+# --- Inputvalidering ----------------------------------------------------
+
+def valider_fuel_type(fuel_type):
+    """Drivmidlet med små bogstaver; fejler for ukendte drivmidler.
+    Der trimmes ikke for mellemrum, så fx 'diesel ' afvises i stedet for at
+    blive beskattet som benzin."""
+    tilladte = ("benzin", "diesel", "el", "phev", "brint")
+    if not isinstance(fuel_type, str):
+        raise TypeError(f"fuel_type skal være en streng, fik {fuel_type!r}")
+    fuel = fuel_type.lower()
+    if fuel not in tilladte:
+        raise ValueError(f"Ukendt fuel_type {fuel_type!r}. Brug en af {tilladte}.")
+    return fuel
+
+
+def valider_maal(navn, value):
+    """Fejler, medmindre value er et endeligt, ikke-negativt tal (fx kml eller co2)."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise TypeError(f"{navn} skal være et tal, fik {value!r} ({type(value).__name__})")
+    if not math.isfinite(value):
+        raise ValueError(f"{navn} skal være et endeligt tal, fik {value!r}")
+    if value < 0:
+        raise ValueError(f"{navn} kan ikke være negativ, fik {value!r}")
 
 
 # --- Afrunding ----------------------------------------------------------

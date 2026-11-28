@@ -1,5 +1,6 @@
 """
-Eksempeldata: en diesel-, en el- og en benzinbil, registreret på tre forskellige datoer.
+Eksempeldata: en diesel-, en el-, en benzin- og en plugin-hybridbil (phev),
+registreret på tre forskellige datoer.
 
 Hver række i DataFrame'en fra lav_biler() er én konkret bil: registreringsdato,
 drivmiddel, pris og de egenskaber, afgifterne afhænger af. Hvilke egenskaber
@@ -34,11 +35,15 @@ EL = dict(fuel_type="el", pretax_price=350_000, kml=60.0, co2=0.0,
           battery_kwh=60.0, **SIKKERHED)
 BENZIN = dict(fuel_type="benzin", pretax_price=250_000, kml=19.0, co2=120.0,
               battery_kwh=None, **SIKKERHED)
+# Plugin-hybrid: kml er den blandede NEDC-værdi (el + benzin); co2 < 50 g/km
+# giver lavemissionsindfasning fra 2020-12-18.
+PHEV = dict(fuel_type="phev", pretax_price=400_000, kml=50.0, co2=30.0,
+            battery_kwh=12.0, **SIKKERHED)
 
 REGISTRERINGSDATOER = ("2015-09-01", "2019-09-01", "2025-09-01")
 
 
-def lav_biler(datoer=REGISTRERINGSDATOER, biler=(DIESEL, EL, BENZIN)) -> pd.DataFrame:
+def lav_biler(datoer=REGISTRERINGSDATOER, biler=(DIESEL, EL, BENZIN, PHEV)) -> pd.DataFrame:
     """Én række pr. kombination af registreringsdato og bil."""
     return pd.DataFrame([
         dict(navn=f"{bil['fuel_type']} {dato[:4]}", registration_date=dato, **bil)
